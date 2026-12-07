@@ -16,11 +16,13 @@ import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.Items;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.ArrayList;
 import java.util.List;
 
 @MethodsReturnNonnullByDefault
@@ -28,6 +30,9 @@ import java.util.List;
 public class LabeledLootInfoRecipeCategory implements IRecipeCategory<LabeledLootInfo> {
 
     private static final ResourceLocation TEXTURE = VaultMod.id("textures/gui/jei/loot_info.png");
+    private static final int COLUMNS = 9;
+    private static final int MAX_ROTATING_STACKS = 128;
+
     private final RecipeType<LabeledLootInfo> recipeType;
     private final IDrawable background;
     private final Component titleComponent;
@@ -67,41 +72,62 @@ public class LabeledLootInfoRecipeCategory implements IRecipeCategory<LabeledLoo
     }
 
     @SuppressWarnings("removal")
-    @Override
     public ResourceLocation getUid() {
         return recipeType.getUid();
     }
 
     @SuppressWarnings("removal")
-    @Override
     public Class<? extends LabeledLootInfo> getRecipeClass() {
         return recipeType.getRecipeClass();
     }
 
+    @Override
     public void setRecipe(IRecipeLayoutBuilder builder, LabeledLootInfo recipe, IFocusGroup focuses) {
         List<List<ItemStack>> itemList = recipe.itemStackList();
         int count = itemList.size();
+        int visible = Math.min(count, LabeledLootInfo.MAX_SLOTS);
 
-        for (int i = 0; i < count; ++i) {
-            if (itemList.get(i).size() == 1) {
-                ItemStack base = itemList.get(i).get(0);
-                ItemStack initialized = LootInitialization.initializeVaultLoot(base, 0);
-
-                if (initialized.equals(base)) { // didn't change - no random data
-                    builder.addSlot(role, 1 + 18 * (i % 9), 1 + 18 * (i / 9)).addIngredients(Ingredient.of(initialized));
-                } else {
-                    ItemStack[] variants = new ItemStack[10]; // changed - randomly generate 10 variants to loop through
-                    variants[0] = initialized;
-                    for (int n = 1; n < variants.length; n++) {
-                        variants[n] = LootInitialization.initializeVaultLoot(base, 0);
-                    }
-                    builder.addSlot(role, 1 + 18 * (i % 9), 1 + 18 * (i / 9)).addIngredients(Ingredient.of(variants));
+        for (int slot = 0; slot < visible; slot++) {
+            List<ItemStack> slotStacks = new ArrayList<>();
+            for (int idx = slot; idx < count && slotStacks.size() < MAX_ROTATING_STACKS; idx += LabeledLootInfo.MAX_SLOTS) {
+                List<ItemStack> group = itemList.get(idx);
+                if (group == null || group.isEmpty()) {
+                    continue;
                 }
-            } else {
-                // list of items (eg. altar ingredient accepting all logs) - don't try to gen random list of items
-                builder.addSlot(role, 1 + 18 * (i % 9), 1 + 18 * (i / 9)).addIngredients(Ingredient.of(itemList.get(i).stream()
-                    .map( is -> LootInitialization.initializeVaultLoot(is, 0))));
+                if (group.size() == 1) {
+                    appendInitializedSingle(group.get(0), slotStacks);
+                } else {
+                    for (ItemStack entry : group) {
+                        if (slotStacks.size() >= MAX_ROTATING_STACKS) {
+                            break;
+                        }
+                        if (entry != null && !entry.isEmpty()) {
+                            slotStacks.add(LootInitialization.initializeVaultLoot(entry.copy(), 0));
+                        }
+                    }
+                }
             }
+            if (slotStacks.isEmpty()) {
+                ItemStack nothing = new ItemStack(Items.BARRIER);
+                nothing.setHoverName(new TextComponent("Nothing"));
+                slotStacks.add(nothing);
+            }
+            builder.addSlot(role, 1 + 18 * (slot % COLUMNS), 1 + 18 * (slot / COLUMNS)).addItemStacks(slotStacks);
+        }
+    }
+
+    private static void appendInitializedSingle(ItemStack base, List<ItemStack> out) {
+        if (base == null || base.isEmpty()) {
+            return;
+        }
+        ItemStack initialized = LootInitialization.initializeVaultLoot(base.copy(), 0);
+        if (ItemStack.matches(initialized, base)) {
+            out.add(initialized);
+            return;
+        }
+        out.add(initialized);
+        for (int n = 1; n < 10 && out.size() < MAX_ROTATING_STACKS; n++) {
+            out.add(LootInitialization.initializeVaultLoot(base.copy(), 0));
         }
     }
 
@@ -110,7 +136,7 @@ public class LabeledLootInfoRecipeCategory implements IRecipeCategory<LabeledLoo
         IRecipeCategory.super.draw(recipe, recipeSlotsView, stack, mouseX, mouseY);
         Minecraft minecraft = Minecraft.getInstance();
         int xPos = 0;
-        int yPos = - (minecraft.font.lineHeight + 4);
+        int yPos = -(minecraft.font.lineHeight + 4);
         if (recipe.line2() != null) {
             minecraft.font.draw(stack, recipe.line2(), xPos, yPos, 0xFF000000);
             yPos -= minecraft.font.lineHeight + 2;

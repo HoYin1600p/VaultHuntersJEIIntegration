@@ -1,10 +1,10 @@
 package dev.attackeight.just_enough_vh.jei;
 
 import dev.attackeight.just_enough_vh.JustEnoughVH;
-import dev.attackeight.just_enough_vh.jei.category.*;
-import static dev.attackeight.just_enough_vh.jei.JEIRecipeProvider.*;
-
 import dev.attackeight.just_enough_vh.JustEnoughVH.ModConfig;
+import dev.attackeight.just_enough_vh.jei.category.*;
+import dev.attackeight.just_enough_vh.jei.compat.JERCompatibility;
+import iskallia.vault.VaultMod;
 import iskallia.vault.init.ModBlocks;
 import iskallia.vault.init.ModConfigs;
 import iskallia.vault.init.ModItems;
@@ -15,19 +15,29 @@ import iskallia.vault.item.data.InscriptionData;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.helpers.IGuiHelper;
-import static mezz.jei.api.recipe.RecipeIngredientRole.*;
 import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
+import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextComponent;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
+import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.NotNull;
 
+import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.List;
+import java.util.function.Supplier;
+
+import static dev.attackeight.just_enough_vh.jei.JEIRecipeProvider.*;
+import static mezz.jei.api.recipe.RecipeIngredientRole.INPUT;
+import static mezz.jei.api.recipe.RecipeIngredientRole.OUTPUT;
 
 @JeiPlugin
 @SuppressWarnings("unused")
@@ -47,34 +57,46 @@ public class TheVaultJEIPlugin implements IModPlugin {
 
     public static final RecipeType<RecyclerRecipe> VAULT_RECYCLER = RecipeType.create(JustEnoughVH.ID, "vault_recycler", RecyclerRecipe.class);
 
-    public static final RecipeType<LootInfo> MYSTERY_EGG = RecipeType.create(JustEnoughVH.ID, "mystery_egg", LootInfo.class);
-    public static final RecipeType<LootInfo> HOSTILE_EGG = RecipeType.create(JustEnoughVH.ID, "hostile_egg", LootInfo.class);
-    public static final RecipeType<LootInfo> VAULT_HOSTILE_EGG = RecipeType.create(JustEnoughVH.ID, "vault_hostile_egg", LootInfo.class);
+    public static final RecipeType<EggLootInfo> EGG_DROPS = RecipeType.create(JustEnoughVH.ID, "egg_drops", EggLootInfo.class);
 
     public static final RecipeType<LabeledLootInfo> BLACK_MARKET = RecipeType.create(JustEnoughVH.ID, "black_market", LabeledLootInfo.class);
     public static final RecipeType<LabeledLootInfo> MOD_BOX = RecipeType.create(JustEnoughVH.ID, "mod_box", LabeledLootInfo.class);
     public static final RecipeType<LabeledLootInfo> BOUNTY_REWARDS = RecipeType.create(JustEnoughVH.ID, "bounty_rewards", LabeledLootInfo.class);
     public static final RecipeType<LabeledLootInfo> SHOP_PEDESTAL = RecipeType.create(JustEnoughVH.ID, "shop_pedestal", LabeledLootInfo.class);
     public static final RecipeType<LabeledLootInfo> ALTAR_INGREDIENTS = RecipeType.create(JustEnoughVH.ID, "altar_ingredients", LabeledLootInfo.class);
-    public static final RecipeType<LabeledLootInfo> GREED_CAULDRON_INGREDIENTS = RecipeType.create(JustEnoughVH.ID, "greed_cauldron_ingredients", LabeledLootInfo.class);
-    public static final RecipeType<LabeledLootInfo> BRAZIER_PILLAGE = RecipeType.create(JustEnoughVH.ID, "brazier_pillage", LabeledLootInfo.class);
     public static final RecipeType<LabeledLootInfo> CHALLENGE_ACTION_LOOT = RecipeType.create(JustEnoughVH.ID, "challenge_action_loot", LabeledLootInfo.class);
     public static final RecipeType<LabeledLootInfo> CHAMPION_LOOT = RecipeType.create(JustEnoughVH.ID, "champion_loot", LabeledLootInfo.class);
     public static final RecipeType<LabeledLootInfo> DRAGON_GOBLINS = RecipeType.create(JustEnoughVH.ID, "dragon_goblins", LabeledLootInfo.class);
-    public static final RecipeType<LabeledLootInfo> RUNE_REWARDS = RecipeType.create(JustEnoughVH.ID, "rune_rewards", LabeledLootInfo.class);
     public static final RecipeType<LabeledLootInfo> ROYALE_LOOT = RecipeType.create(JustEnoughVH.ID, "royale_loot", LabeledLootInfo.class);
-    public static final RecipeType<LabeledLootInfo> GREED_TRADER = RecipeType.create(JustEnoughVH.ID, "greed_trader", LabeledLootInfo.class);
 
     // Optional
     public static final RecipeType<LootInfo> MYSTERY_BOX = RecipeType.create(JustEnoughVH.ID, "mystery_box", LootInfo.class);
     public static final RecipeType<LabeledLootInfo> MATERIAL_BOX = RecipeType.create(JustEnoughVH.ID, "material_box", LabeledLootInfo.class);
-    // public static final RecipeType<LootInfo> PANDORAS_BOX = RecipeType.create(JustEnoughVH.ID, "pandoras_box", LootInfo.class);
 
     // Vault Additions
     public static final RecipeType<LabeledLootInfo> VA_ARENA_STATUE = RecipeType.create(JustEnoughVH.ID, "va_arena_statue", LabeledLootInfo.class);
     public static final RecipeType<LabeledLootInfo> VA_GIFT_STATUE = RecipeType.create(JustEnoughVH.ID, "va_gift_statue", LabeledLootInfo.class);
     public static final RecipeType<LabeledLootInfo> VA_MEGA_GIFT_STATUE = RecipeType.create(JustEnoughVH.ID, "va_mega_gift_statue", LabeledLootInfo.class);
     public static final RecipeType<LabeledLootInfo> VA_VAULT_STATUE = RecipeType.create(JustEnoughVH.ID, "va_vault_statue", LabeledLootInfo.class);
+
+    @Nullable
+    private static volatile IJeiRuntime jeiRuntime;
+
+    @Override
+    public void onRuntimeAvailable(IJeiRuntime runtime) {
+        jeiRuntime = runtime;
+    }
+
+    @Nullable
+    public static IJeiRuntime getJeiRuntime() {
+        return jeiRuntime;
+    }
+
+    @Nullable
+    private static Item getMysteryBoxItem() {
+        Item item = ForgeRegistries.ITEMS.getValue(VaultMod.id("mystery_box"));
+        return (item != null && item != Items.AIR) ? item : null;
+    }
 
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
@@ -86,36 +108,43 @@ public class TheVaultJEIPlugin implements IModPlugin {
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.JEWEL_CRAFTING_TABLE), JEWEL_CRAFTING);
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.DECK_CRAFTING_STATION), DECK_CRAFTING);
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.AUGMENT_STATION), AUGMENT_STATION);
-        registration.addRecipeCatalyst(new ItemStack(ModItems.MYSTERY_EGG), MYSTERY_EGG);
-        registration.addRecipeCatalyst(new ItemStack(ModItems.MYSTERY_HOSTILE_EGG), HOSTILE_EGG);
-        registration.addRecipeCatalyst(new ItemStack(ModItems.VAULT_HOSTILE_EGG), VAULT_HOSTILE_EGG);
+        registration.addRecipeCatalyst(new ItemStack(ModBlocks.RELIC_CRAFTING_TABLE), COMPANION_RELIC);
+        registration.addRecipeCatalyst(new ItemStack(ModBlocks.RELIC_CRAFTING_TABLE), COMPANION_TRAIL);
+        registration.addRecipeCatalyst(new ItemStack(ModItems.MYSTERY_EGG), EGG_DROPS);
+        registration.addRecipeCatalyst(new ItemStack(ModItems.MYSTERY_HOSTILE_EGG), EGG_DROPS);
+        registration.addRecipeCatalyst(new ItemStack(ModItems.VAULT_HOSTILE_EGG), EGG_DROPS);
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.BLACK_MARKET), BLACK_MARKET);
         registration.addRecipeCatalyst(new ItemStack(ModItems.MOD_BOX), MOD_BOX);
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.BOUNTY_BLOCK), BOUNTY_REWARDS);
-        registration.addRecipeCatalyst(new ItemStack(ModBlocks.SHOP_PEDESTAL), SHOP_PEDESTAL);
+        // Shop Pedestal intentionally omits a catalyst because modpack scripts hide the pedestal item in JEI,
+        // which would otherwise cause JEI to hide the entire category.
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.VAULT_ALTAR), ALTAR_INGREDIENTS);
-        registration.addRecipeCatalyst(new ItemStack(ModBlocks.GREED_CAULDRON), GREED_CAULDRON_INGREDIENTS);
+        registration.addRecipeCatalyst(new ItemStack(ModItems.VAULT_ROCK), ALTAR_INGREDIENTS);
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.VAULT_RECYCLER), VAULT_RECYCLER);
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.RAID_CONTROLLER), CHALLENGE_ACTION_LOOT);
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.ELITE_CONTROLLER), CHALLENGE_ACTION_LOOT);
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.X_MARK_CONTROLLER), CHALLENGE_ACTION_LOOT);
         registration.addRecipeCatalyst(new ItemStack(ModItems.INSCRIPTION), DRAGON_GOBLINS);
-        registration.addRecipeCatalyst(new ItemStack(ModItems.BOSS_RUNE), RUNE_REWARDS);
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.ROYALE_CRATE), ROYALE_LOOT);
-        registration.addRecipeCatalyst(new ItemStack(ModBlocks.GREEDY_ANCHOR), GREED_TRADER);
 
         LootInfoGroupDefinitionRegistry.get().forEach((location, groupDefinition) ->
                 registration.addRecipeCatalyst(groupDefinition.itemStack(), adapt(groupDefinition.recipeType())));
 
         if (ModConfig.shouldShow()) {
-            registration.addRecipeCatalyst(new ItemStack(ModItems.MYSTERY_BOX), MYSTERY_BOX);
-            // registration.addRecipeCatalyst(new ItemStack(ModItems.PANDORAS_BOX), PANDORAS_BOX);
+            // Mystery Box intentionally omits a catalyst because modpack scripts hide the item in JEI,
+            // which would otherwise cause JEI to hide the entire category even when enable_hidden = true.
             registration.addRecipeCatalyst(new ItemStack(ModItems.MATERIAL_BOX), MATERIAL_BOX);
         }
 
         if (JustEnoughVH.vaLoaded()) {
-            VaultAdditionsJEIPlugin.registerStatueCatalysts(registration);
+            try {
+                VaultAdditionsJEIPlugin.registerStatueCatalysts(registration);
+            } catch (RuntimeException | LinkageError e) {
+                JustEnoughVH.LOGGER.warn("Failed to register Vault Additions JEI catalysts", e);
+            }
         }
+
+        JERCompatibility.registerEggMobDropCatalysts(registration);
     }
 
     @Override
@@ -131,81 +160,103 @@ public class TheVaultJEIPlugin implements IModPlugin {
         registration.addRecipeCategories(makeForgeItemCategory(guiHelper, AUGMENT_STATION, ModBlocks.AUGMENT_STATION));
         registration.addRecipeCategories(makeForgeItemCategory(guiHelper, COMPANION_RELIC, ModBlocks.RELIC_CRAFTING_TABLE));
         registration.addRecipeCategories(makeForgeItemCategory(guiHelper, COMPANION_TRAIL, ModBlocks.RELIC_CRAFTING_TABLE));
-        registration.addRecipeCategories(makeLootInfoCategory(guiHelper, MYSTERY_EGG, ModItems.MYSTERY_EGG));
-        registration.addRecipeCategories(makeLootInfoCategory(guiHelper, HOSTILE_EGG, ModItems.MYSTERY_HOSTILE_EGG));
-        registration.addRecipeCategories(makeLootInfoCategory(guiHelper, VAULT_HOSTILE_EGG, ModItems.VAULT_HOSTILE_EGG));
+        registration.addRecipeCategories(new EggLootInfoRecipeCategory(guiHelper, EGG_DROPS, new ItemStack(ModItems.MYSTERY_EGG), new TextComponent("Egg Loot Pools")));
         registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, BLACK_MARKET, ModBlocks.BLACK_MARKET));
         registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, MOD_BOX, ModItems.MOD_BOX));
         registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, BOUNTY_REWARDS, ModBlocks.BOUNTY_BLOCK));
         registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, SHOP_PEDESTAL, ModBlocks.SHOP_PEDESTAL));
         registration.addRecipeCategories(makeLabeledIngredientPoolCategory(guiHelper, ALTAR_INGREDIENTS, ModBlocks.VAULT_ALTAR));
-        registration.addRecipeCategories(makeLabeledIngredientPoolCategory(guiHelper, GREED_CAULDRON_INGREDIENTS, ModBlocks.GREED_CAULDRON));
         registration.addRecipeCategories(makeRecyclerCategory(guiHelper, VAULT_RECYCLER, ModBlocks.VAULT_RECYCLER));
         registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, CHALLENGE_ACTION_LOOT, ModBlocks.RAID_CONTROLLER));
         registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, CHAMPION_LOOT, ModItems.SCAVENGER_TREASURE_GOBLET, new TextComponent("Champion Loot")));
-        registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, RUNE_REWARDS, ModItems.BOSS_RUNE, new TextComponent("Rune Rewards")));
         registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, ROYALE_LOOT, ModBlocks.ROYALE_CRATE, new TextComponent("Royale Loot")));
-        registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, GREED_TRADER, ModBlocks.GREEDY_ANCHOR, new TextComponent("Greed Trader")));
 
         LootInfoGroupDefinitionRegistry.get().forEach((location, groupDefinition) ->
                 registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper,
                         adapt(groupDefinition.recipeType()), groupDefinition.itemStack().getItem(), groupDefinition.titleComponent())));
 
         if (ModConfig.shouldShow()) {
-            registration.addRecipeCategories(makeLootInfoCategory(guiHelper, MYSTERY_BOX, ModItems.MYSTERY_BOX));
-            // registration.addRecipeCategories(makeLootInfoCategory(guiHelper, PANDORAS_BOX, ModItems.PANDORAS_BOX));
+            Item mysteryBox = getMysteryBoxItem();
+            if (mysteryBox != null) {
+                registration.addRecipeCategories(makeLootInfoCategory(guiHelper, MYSTERY_BOX, mysteryBox));
+            }
             registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, MATERIAL_BOX, ModItems.MATERIAL_BOX));
         }
         if (JustEnoughVH.vaLoaded()) {
-            VaultAdditionsJEIPlugin.registerStatueCategories(registration, guiHelper);
+            try {
+                VaultAdditionsJEIPlugin.registerStatueCategories(registration, guiHelper);
+            } catch (RuntimeException | LinkageError e) {
+                JustEnoughVH.LOGGER.warn("Failed to register Vault Additions JEI categories", e);
+            }
         }
 
         ItemStack dragonInscription = new ItemStack(ModItems.INSCRIPTION);
-        InscriptionData dragonData = InscriptionData.from(dragonInscription); dragonData.setModel(7);
+        InscriptionData dragonData = InscriptionData.from(dragonInscription);
+        dragonData.setModel(7);
         dragonData.write(dragonInscription);
         registration.addRecipeCategories(new LabeledLootInfoRecipeCategory(guiHelper, DRAGON_GOBLINS, dragonInscription, new TextComponent("Goblin Drops"), OUTPUT));
+
+        JERCompatibility.registerEggMobDropCategories(registration);
     }
 
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
-        registration.addRecipes(CATALYSTS, getForgeRecipes(ModConfigs.CATALYST_RECIPES));
-        registration.addRecipes(TOOLS, getForgeRecipes(ModConfigs.TOOL_RECIPES));
-        registration.addRecipes(GEAR, getForgeRecipes(ModConfigs.GEAR_RECIPES));
-        registration.addRecipes(TRINKETS, getForgeRecipes(ModConfigs.TRINKET_RECIPES));
-        registration.addRecipes(INSCRIPTIONS, getForgeRecipes(ModConfigs.INSCRIPTION_RECIPES));
-        registration.addRecipes(JEWEL_CRAFTING, getForgeRecipes(ModConfigs.JEWEL_CRAFTING_RECIPES));
-        registration.addRecipes(DECK_CRAFTING, getDeckRecipes());
-        registration.addRecipes(COMPANION_RELIC, getForgeRecipes(ModConfigs.COMPANION_RELIC_CRAFTING));
-        registration.addRecipes(COMPANION_TRAIL, getForgeRecipes(ModConfigs.COMPANION_TRAIL_CRAFTING));
-        registration.addRecipes(MYSTERY_EGG, getFromPool(ModConfigs.MYSTERY_EGG.POOL));
-        registration.addRecipes(HOSTILE_EGG, getFromPool(ModConfigs.MYSTERY_HOSTILE_EGG.POOL));
-        registration.addRecipes(VAULT_HOSTILE_EGG, getFromPool(ModConfigs.VAULT_HOSTILE_EGG.POOL));
-        registration.addRecipes(BLACK_MARKET, getBlackMarketLoot());
-        registration.addRecipes(MOD_BOX, getModBoxLoot());
-        registration.addRecipes(BOUNTY_REWARDS, getBountyRewards());
-        registration.addRecipes(SHOP_PEDESTAL, getShopPedestalLoot());
-        registration.addRecipes(ALTAR_INGREDIENTS, getAltarIngredients());
-        registration.addRecipes(GREED_CAULDRON_INGREDIENTS, getGreedCauldronIngredients());
-        registration.addRecipes(VAULT_RECYCLER, getRecyclerRecipes());
-        registration.addRecipes(CHALLENGE_ACTION_LOOT, getChallengeActionLoot());
-        registration.addRecipes(CHAMPION_LOOT, getChampionLoot());
-        registration.addRecipes(AUGMENT_STATION, getAugmentRecipes());
-        registration.addRecipes(DRAGON_GOBLINS, getDragonGoblinDrops());
-        registration.addRecipes(RUNE_REWARDS, getRuneRewards());
-        registration.addRecipes(ROYALE_LOOT, getRoyaleLoot());
-        registration.addRecipes(GREED_TRADER, getGreedTrades());
+        JustEnoughVH.BLACK_MARKET_ITEMS.clear();
+        JustEnoughVH.OMEGA_BLACK_MARKET_ITEMS.clear();
+        JustEnoughVH.SHOP_PEDESTAL_ITEMS.clear();
+
+        safeRegister(registration, CATALYSTS, () -> getForgeRecipes(ModConfigs.CATALYST_RECIPES));
+        safeRegister(registration, TOOLS, () -> getForgeRecipes(ModConfigs.TOOL_RECIPES));
+        safeRegister(registration, GEAR, () -> getForgeRecipes(ModConfigs.GEAR_RECIPES));
+        safeRegister(registration, TRINKETS, () -> getForgeRecipes(ModConfigs.TRINKET_RECIPES));
+        safeRegister(registration, INSCRIPTIONS, () -> getForgeRecipes(ModConfigs.INSCRIPTION_RECIPES));
+        safeRegister(registration, JEWEL_CRAFTING, () -> getForgeRecipes(ModConfigs.JEWEL_CRAFTING_RECIPES));
+        safeRegister(registration, DECK_CRAFTING, JEIRecipeProvider::getDeckRecipes);
+        safeRegister(registration, COMPANION_RELIC, () -> getForgeRecipes(ModConfigs.COMPANION_RELIC_CRAFTING));
+        safeRegister(registration, COMPANION_TRAIL, () -> getForgeRecipes(ModConfigs.COMPANION_TRAIL_CRAFTING));
+        safeRegister(registration, EGG_DROPS, JEIRecipeProvider::getEggLootRecipes);
+        safeRegister(registration, BLACK_MARKET, JEIRecipeProvider::getBlackMarketLoot);
+        safeRegister(registration, MOD_BOX, JEIRecipeProvider::getModBoxLoot);
+        safeRegister(registration, BOUNTY_REWARDS, JEIRecipeProvider::getBountyRewards);
+        safeRegister(registration, SHOP_PEDESTAL, JEIRecipeProvider::getShopPedestalLoot);
+        safeRegister(registration, ALTAR_INGREDIENTS, JEIRecipeProvider::getAltarIngredients);
+        safeRegister(registration, VAULT_RECYCLER, JEIRecipeProvider::getRecyclerRecipes);
+        safeRegister(registration, CHALLENGE_ACTION_LOOT, JEIRecipeProvider::getChallengeActionLoot);
+        safeRegister(registration, CHAMPION_LOOT, JEIRecipeProvider::getChampionLoot);
+        safeRegister(registration, AUGMENT_STATION, JEIRecipeProvider::getAugmentRecipes);
+        safeRegister(registration, DRAGON_GOBLINS, JEIRecipeProvider::getDragonGoblinDrops);
+        safeRegister(registration, ROYALE_LOOT, JEIRecipeProvider::getRoyaleLoot);
 
         LootInfoGroupDefinitionRegistry.get().forEach((location, groupDefinition) ->
-            registration.addRecipes(adapt(groupDefinition.recipeType()), labelDefaultLootInfo(location)));
+                safeRegister(registration, adapt(groupDefinition.recipeType()), () -> labelDefaultLootInfo(location)));
 
         if (ModConfig.shouldShow()) {
-            registration.addRecipes(MYSTERY_BOX, getFromPool(ModConfigs.MYSTERY_BOX.POOL));
-            // TODO: registration.addRecipes(PANDORAS_BOX, getFromPool(ModConfigs.PANDORAS_BOX.POOL));
-            registration.addRecipes(MATERIAL_BOX, getMaterialBoxLoot());
+            if (getMysteryBoxItem() != null && ModConfigs.MYSTERY_BOX != null && ModConfigs.MYSTERY_BOX.POOL != null) {
+                safeRegister(registration, MYSTERY_BOX, () -> getFromPool(ModConfigs.MYSTERY_BOX.POOL));
+            }
+            safeRegister(registration, MATERIAL_BOX, JEIRecipeProvider::getMaterialBoxLoot);
         }
         if (JustEnoughVH.vaLoaded()) {
-            // Register Vault Additions recipes in a separate class to avoid ClassNotFoundException
-            VaultAdditionsJEIPlugin.registerStatueRecipes(registration);
+            try {
+                VaultAdditionsJEIPlugin.registerStatueRecipes(registration);
+            } catch (RuntimeException | LinkageError e) {
+                JustEnoughVH.LOGGER.warn("Failed to register Vault Additions JEI recipes", e);
+            }
+        }
+
+        JERCompatibility.registerEggMobDrops(registration);
+    }
+
+    static <T> void safeRegister(IRecipeRegistration registration, RecipeType<T> type, Supplier<List<T>> supplier) {
+        try {
+            List<T> recipes = supplier.get();
+            if (recipes != null && !recipes.isEmpty()) {
+                registration.addRecipes(type, recipes);
+            } else {
+                JustEnoughVH.LOGGER.debug("JEI recipe provider for {} returned 0 recipes", type.getUid());
+            }
+        } catch (RuntimeException | LinkageError e) {
+            JustEnoughVH.LOGGER.warn("Failed to register JEI recipes for {}", type.getUid(), e);
         }
     }
 

@@ -97,3 +97,10 @@ Just Enough VH v1.9
 
 Just Enough VH v1.10
  - Add Vault Hostile Egg
+
+Just Enough VH v1.11.2
+ - Update to Vault Hunters 3rd Edition 3.22.1 (JEI 9.x), Vault Hunters Remastered 4.0.1.1 (JEI 10.x), and Wold's Vaults 0.35.x (JEI 10.x) in a single JAR
+ - Rework Bounty Rewards integration for BOUNTY_BOARD_REWARDS with pooled greed-tier odds, special reward types (Random Etching, XP Burger, pool entries), contiguous level range merging, and 54-slot pagination
+ - Replace the three separate egg tabs with a unified paginated "Egg Loot Pools" JEI category (with reverse spawn-egg recipe lookup and left-click to open Uses for any egg in the pool) and add optional Just Enough Resources (jeresources) "Vault Egg Mob Drops" and bulk "Egg Mob Loot Pools" summary pages (Passive, Hostile, and Vault Mob Drops with left-click jump to dropping eggs)
+ - Remove retired Greed Cauldron, Greed Trader, and Boss Rune Rewards categories
+ - Fix Dragon Goblin Drops palette parsing, Shop Pedestal and Mystery Box hidden-catalyst visibility, Material Box default visibility, Reference/Crystal loot entries, Vault Recycler conditional parity, Vault Rock altar catalyst, tooltip min-level tracking, and CurseMaven multi-target build setup

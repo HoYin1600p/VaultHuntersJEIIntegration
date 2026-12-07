@@ -1,6 +1,5 @@
 buildscript {
     repositories {
-        // These repositories are only for Gradle plugins, put any other repositories in the repository block further below
         maven { url = 'https://maven.minecraftforge.net' }
         maven { url = 'https://repo.spongepowered.org/repository/maven-public' }
         mavenCentral()
@@ -8,113 +7,64 @@ buildscript {
     dependencies {
         classpath group: 'net.minecraftforge.gradle', name: 'ForgeGradle', version: '6.+', changing: true
         classpath 'org.spongepowered:mixingradle:0.7-SNAPSHOT'
-
     }
 }
-// Only edit below this line, the above code adds and enables the necessary things for Forge to be setup.
+
 plugins {
     id 'eclipse'
+    id 'idea'
     id 'maven-publish'
 }
 apply plugin: 'net.minecraftforge.gradle'
 apply plugin: 'org.spongepowered.mixin'
 
-
 version = "${mod_version}"
-group = "dev.attackeight.${mod_id}"
-archivesBaseName = "${mod_id}"
+group = "${mod_group_id}.${mod_id}"
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+base {
+    archivesName = mod_id
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(17)
+}
 
 println "Java: ${System.getProperty 'java.version'}, JVM: ${System.getProperty 'java.vm.version'} (${System.getProperty 'java.vendor'}), Arch: ${System.getProperty 'os.arch'}"
+
 minecraft {
     mappings channel: 'official', version: "${mc_version}"
     copyIdeResources = true
 
-    // accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
-
     runs {
-        client {
+        configureEach {
             workingDirectory project.file('run')
-
             arg "-mixin.config=${mod_id}.mixins.json"
-
-            property 'mixin.debug.export', 'true'
 
             property 'mixin.env.remapRefMap', 'true'
             property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
-
             property 'forge.logging.markers', 'REGISTRIES'
-
             property 'forge.logging.console.level', 'debug'
-
             property 'forge.enabledGameTestNamespaces', "${mod_id}"
 
             mods {
-                the_vault_jei {
+                "${mod_id}" {
                     source sourceSets.main
                 }
             }
+        }
+
+        client {
+            property 'mixin.debug.export', 'true'
         }
 
         server {
-            workingDirectory project.file('run')
-            arg "-mixin.config=${mod_id}.mixins.json"
-
-            property 'mixin.env.remapRefMap', 'true'
-            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
-
-            property 'forge.logging.markers', 'REGISTRIES'
-
-            property 'forge.logging.console.level', 'debug'
-
-            property 'forge.enabledGameTestNamespaces', "${mod_id}"
-
-            mods {
-                the_vault_jei {
-                    source sourceSets.main
-                }
-            }
         }
 
         gameTestServer {
-            workingDirectory project.file('run')
-            arg "-mixin.config=${mod_id}.mixins.json"
-
-            property 'mixin.env.remapRefMap', 'true'
-            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
-
-            property 'forge.logging.markers', 'REGISTRIES'
-
-            property 'forge.logging.console.level', 'debug'
-
-            property 'forge.enabledGameTestNamespaces', "${mod_id}"
-
-            mods {
-                the_vault_jei {
-                    source sourceSets.main
-                }
-            }
         }
 
         data {
-            workingDirectory project.file('run')
-            arg "-mixin.config=${mod_id}.mixins.json"
-
-            property 'mixin.env.remapRefMap', 'true'
-            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
-
-            property 'forge.logging.markers', 'REGISTRIES'
-
-            property 'forge.logging.console.level', 'debug'
-
             args '--mod', "${mod_id}", '--all', '--output', file('src/generated/resources/'), '--existing', file('src/main/resources/')
-
-            mods {
-                the_vault_jei {
-                    source sourceSets.main
-                }
-            }
         }
     }
 }
@@ -122,98 +72,83 @@ minecraft {
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 repositories {
-    // Put repositories for dependencies here
-    // ForgeGradle automatically adds the Forge maven and Maven Central for you
-
+    mavenCentral()
     maven {
-        url = "https://cursemaven.com"
+        // CurseMaven: any CurseForge file by project and file id (curse.maven:<name>-<projectId>:<fileId>).
+        name = 'CurseMaven'
+        url = 'https://cursemaven.com'
+        content { includeGroup 'curse.maven' }
     }
     maven {
-        // location of the maven that hosts JEI files since January 2023
-        name = "Jared's maven"
-        url = "https://maven.blamejared.com/"
-    }
-    maven {
-        // location of a maven mirror for JEI files, as a fallback
-        name = "ModMaven"
-        url = "https://modmaven.dev"
-    }
-    maven {
-        name = 'GeckoLib'
-        url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
-    }
-    maven {
-        name = "Illusive Soulworks maven"
-        url = "https://maven.theillusivec4.top/"
-    }
-    maven {
-        url = "https://jitpack.io"
-    }
-
-    // If you have mod jar dependencies in ./libs, you can declare them as a repository like so:
-    flatDir {
-        dirs 'libs'
+        name = 'JitPack'
+        url = 'https://jitpack.io'
+        content { includeGroup 'com.github.JustAHuman-xD' }
     }
 }
 
+// cursemaven-helper:start
+// Mod dependencies come from CurseForge through CurseMaven (or public Maven), so anyone can build this mod.
+// To build against a local jar while developing, pass its path: -Pvault_jar=path/to/the_vault.jar
+// (likewise -Pjei_jar, -Pjer_jar, -Pvaultadditions_jar, or set it in ~/.gradle/gradle.properties). Never commit an override.
+def modDep = { String property, String coordinate ->
+    def local = findProperty(property)
+    if (local) {
+        def f = file(local)
+        if (!f.isFile()) throw new GradleException("-P${property}=${local} does not exist")
+        return files(f)
+    }
+    return fg.deobf(coordinate)
+}
+// cursemaven-helper:end
 
 dependencies {
     minecraft "net.minecraftforge:forge:${mc_version}-${forge_version}"
 
-    compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:0.4.1"))
-    implementation(jarJar("io.github.llamalad7:mixinextras-forge:0.4.1")) {
-        jarJar.ranged(it, "[0.4.1,)")
-    }
-
     annotationProcessor "org.spongepowered:mixin:0.8.5:processor"
 
-    compileOnly fg.deobf("mezz.jei:jei-${mc_version}:${jei_version}:api") // Adds JEI API as a compile dependency
-    runtimeOnly fg.deobf("mezz.jei:jei-${mc_version}:${jei_version}") // Adds the full JEI mod as a runtime dependency
+    compileOnly modDep('vault_jar', "curse.maven:vault-hunters-official-mod-458203:${vault_hunters_file}")
+    compileOnly modDep('jei_jar', "curse.maven:jei-238222:${jei_file}")
+    compileOnly modDep('jer_jar', "curse.maven:just-enough-resources-jer-240630:${jer_file}")
+    compileOnly modDep('vaultadditions_jar', "com.github.JustAHuman-xD:vaultadditions:${vault_additions_version}")
 
-    // compileOnly "com.github.Attack8:vaultadditions:v1.16.0"
-    // runtimeOnly "com.github.Attack8:vaultadditions:v1.16.0"
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
 
-    compileOnly fg.deobf("com.github.JustAHuman-xD:vaultadditions:v1.20.0")
-    // compileOnly fg.deobf("xyz.iwolfking:woldsvaultsstandalone:0.19.0-all")
-    // runtimeOnly fg.deobf("xyz.iwolfking:infernalmobs:1.18.6")
-    // runtimeOnly fg.deobf("curse.maven:pehkui-319596:4823461")
-    // compileOnly fg.deobf("curse.maven:vault-hunters-api-1118899:7102779")
-    // runtimeOnly fg.deobf("curse.maven:angel-ring-333396:4641783")
-    // runtimeOnly fg.deobf("curse.maven:thermal-foundation-222880:4788649")
-    // runtimeOnly fg.deobf("curse.maven:thermal-expansion-69163:4782927")
+// Vault Hunters ships both Remastered (JEI 10) and 3rd Edition (JEI 9). The mod is compiled by default against
+// Remastered + JEI 10 and verified against 3rd Edition + JEI 9 during `check`.
+// Use distinct CurseMaven slugs so ForgeGradle 6's shared deobf configuration does not deduplicate versions.
+configurations {
+    testImplementation.extendsFrom(compileOnly)
+    vaultHunters3
+}
+dependencies {
+    vaultHunters3 fg.deobf("curse.maven:vault-hunters-third-edition-458203:${vault_hunters_3_file}")
+    vaultHunters3 fg.deobf("curse.maven:jei-9-238222:${jei_9_file}")
+}
+def compileAgainstVaultHunters3 = tasks.register('compileAgainstVaultHunters3', JavaCompile) {
+    description = 'Compiles the main sources against Vault Hunters 3rd Edition 3.22.1 and JEI 9.7.2.'
+    group = 'verification'
+    source = sourceSets.main.java
+    classpath = sourceSets.main.compileClasspath.filter { f ->
+        def n = f.name
+        !n.startsWith('vault-hunters-official-mod-458203') &&
+        !n.startsWith('the_vault-') &&
+        !n.startsWith('jei-238222') &&
+        !n.startsWith('jei-')
+    } + configurations.vaultHunters3
+    destinationDirectory = layout.buildDirectory.dir('vh3-check/classes')
+    options.encoding = 'UTF-8'
+    javaCompiler = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(17) }
+}
+tasks.named('check') { dependsOn compileAgainstVaultHunters3 }
 
-    implementation fg.deobf("curse.maven:vault-hunters-official-mod-458203:8508967")
-
-    runtimeOnly fg.deobf("curse.maven:alexs-mobs-426558:3853078")
-    runtimeOnly fg.deobf("curse.maven:applied-energistics-2-223794:4136407")
-    runtimeOnly fg.deobf("curse.maven:architects-palette-433862:4498424")
-    runtimeOnly fg.deobf("curse.maven:autoreglib-250363:3642382")
-    runtimeOnly fg.deobf("curse.maven:cagerium-709608:4435767")
-    runtimeOnly fg.deobf("curse.maven:citadel-331936:3783096")
-    runtimeOnly fg.deobf("curse.maven:cofh-core-69162:4385215")
-    runtimeOnly fg.deobf("curse.maven:compressium-342929:4034865")
-    runtimeOnly fg.deobf("curse.maven:create-328085:4550986")
-    compileOnly fg.deobf("top.theillusivec4.curios:curios-forge:${mc_version}-${curios_version}:api")
-    runtimeOnly fg.deobf("top.theillusivec4.curios:curios-forge:${mc_version}-${curios_version}")
-    runtimeOnly fg.deobf("curse.maven:easy-villagers-400514:3887794")
-    runtimeOnly fg.deobf("curse.maven:easy-piglins-419372:3798287")
-    runtimeOnly fg.deobf("curse.maven:ecologics-570463:4171283")
-    implementation fg.deobf("curse.maven:geckolib-388172:4181370")
-    runtimeOnly fg.deobf("curse.maven:loot-beams-506757:3879829")
-    runtimeOnly fg.deobf("curse.maven:mekanism-268560:3875976")
-    runtimeOnly fg.deobf("curse.maven:modular-routers-250294:4984984")
-    runtimeOnly fg.deobf("curse.maven:quark-243121:3840125")
-    runtimeOnly fg.deobf("curse.maven:refined-storage-243076:4217424")
-    runtimeOnly fg.deobf("curse.maven:selene-499980:3842421")
-    runtimeOnly fg.deobf("curse.maven:shutup-experimental-settings-407174:3759881")
-    runtimeOnly fg.deobf("curse.maven:sophisticated-core-618298:5296312")
-    runtimeOnly fg.deobf("curse.maven:sophisticated-backpacks-422301:5654080")
-    runtimeOnly fg.deobf("curse.maven:sophisticated-backpacks-vault-hunters-edition-696425:4859716")
-    runtimeOnly fg.deobf("curse.maven:supplementaries-412082:4548315")
-    runtimeOnly fg.deobf("curse.maven:twigs-496913:3968055")
-    runtimeOnly fg.deobf("curse.maven:vault-integrations-867003:6802791")
-    runtimeOnly fg.deobf("curse.maven:xaeros-minimap-263420:6778010")
-    runtimeOnly fg.deobf("curse.maven:xaeros-world-map-317780:6778083")
+tasks.named('test', Test) {
+    useJUnitPlatform()
+    workingDir = layout.buildDirectory.dir('test-run').get().asFile
+    doFirst {
+        workingDir.mkdirs()
+    }
 }
 
 mixin {
@@ -221,8 +156,7 @@ mixin {
 }
 
 afterEvaluate {
-    tasks.configureReobfTaskForReobfJar.mustRunAfter(tasks.compileJava)
-    tasks.configureReobfTaskForReobfJarJar.mustRunAfter(tasks.compileJava)
+    tasks.findByName('configureReobfTaskForReobfJar')?.mustRunAfter(tasks.compileJava)
 }
 
 tasks.named('processResources', ProcessResources).configure {
@@ -239,29 +173,27 @@ tasks.named('processResources', ProcessResources).configure {
 
     filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
         expand replaceProperties + [project: project]
-    }}
-
-jar {
-    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-    manifest {
-        attributes([
-                "Specification-Title"     : "${mod_id}",
-                "Specification-Vendor"    : "attackeight_dev",
-                "Specification-Version"   : "${mod_version}",
-                "Implementation-Title"    : project.name,
-                "Implementation-Version"  : project.jar.archiveVersion,
-                "Implementation-Vendor"   : "attackeight_dev",
-                'MixinConfigs': "${mod_id}.mixins.json",
-                "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
-        ])
     }
 }
 
-jar.finalizedBy('reobfJar')
-// publish.dependsOn('reobfJar')
+tasks.named('jar', Jar).configure {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    manifest {
+        attributes([
+                'Specification-Title'     : "${mod_id}",
+                'Specification-Vendor'    : 'attackeight_dev',
+                'Specification-Version'   : "${mod_version}",
+                'Implementation-Title'    : project.name,
+                'Implementation-Version'  : project.jar.archiveVersion,
+                'Implementation-Vendor'   : 'attackeight_dev',
+                'MixinConfigs'            : "${mod_id}.mixins.json",
+                'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
+        ])
+    }
+    finalizedBy 'reobfJar'
+}
 
 publishing {
-//    duplicatesStrategy = DuplicatesStrategy.INCLUDE
     publications {
         mavenJava(MavenPublication) {
             artifact jar
@@ -275,5 +207,5 @@ publishing {
 }
 
 tasks.withType(JavaCompile).configureEach {
-    options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
+    options.encoding = 'UTF-8'
 }
