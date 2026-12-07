@@ -106,7 +106,9 @@ public class TheVaultJEIPlugin implements IModPlugin {
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.TRINKET_FORGE), TRINKETS);
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.INSCRIPTION_TABLE), INSCRIPTIONS);
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.JEWEL_CRAFTING_TABLE), JEWEL_CRAFTING);
-        registration.addRecipeCatalyst(new ItemStack(ModBlocks.DECK_CRAFTING_STATION), DECK_CRAFTING);
+        if (DeckCraftingCompat.isAvailable()) {
+            registration.addRecipeCatalyst(new ItemStack(ModBlocks.DECK_CRAFTING_STATION), DECK_CRAFTING);
+        }
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.AUGMENT_STATION), AUGMENT_STATION);
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.RELIC_CRAFTING_TABLE), COMPANION_RELIC);
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.RELIC_CRAFTING_TABLE), COMPANION_TRAIL);
@@ -156,7 +158,9 @@ public class TheVaultJEIPlugin implements IModPlugin {
         registration.addRecipeCategories(makeForgeItemCategory(guiHelper, TRINKETS, ModBlocks.TRINKET_FORGE));
         registration.addRecipeCategories(makeForgeItemCategory(guiHelper, INSCRIPTIONS, ModBlocks.INSCRIPTION_TABLE));
         registration.addRecipeCategories(makeForgeItemCategory(guiHelper, JEWEL_CRAFTING, ModBlocks.JEWEL_CRAFTING_TABLE));
-        registration.addRecipeCategories(makeForgeItemCategory(guiHelper, DECK_CRAFTING, ModBlocks.DECK_CRAFTING_STATION));
+        if (DeckCraftingCompat.isAvailable()) {
+            registration.addRecipeCategories(makeForgeItemCategory(guiHelper, DECK_CRAFTING, ModBlocks.DECK_CRAFTING_STATION));
+        }
         registration.addRecipeCategories(makeForgeItemCategory(guiHelper, AUGMENT_STATION, ModBlocks.AUGMENT_STATION));
         registration.addRecipeCategories(makeForgeItemCategory(guiHelper, COMPANION_RELIC, ModBlocks.RELIC_CRAFTING_TABLE));
         registration.addRecipeCategories(makeForgeItemCategory(guiHelper, COMPANION_TRAIL, ModBlocks.RELIC_CRAFTING_TABLE));
@@ -211,7 +215,9 @@ public class TheVaultJEIPlugin implements IModPlugin {
         safeRegister(registration, TRINKETS, () -> getForgeRecipes(ModConfigs.TRINKET_RECIPES));
         safeRegister(registration, INSCRIPTIONS, () -> getForgeRecipes(ModConfigs.INSCRIPTION_RECIPES));
         safeRegister(registration, JEWEL_CRAFTING, () -> getForgeRecipes(ModConfigs.JEWEL_CRAFTING_RECIPES));
-        safeRegister(registration, DECK_CRAFTING, JEIRecipeProvider::getDeckRecipes);
+        if (DeckCraftingCompat.isAvailable()) {
+            safeRegister(registration, DECK_CRAFTING, JEIRecipeProvider::getDeckRecipes);
+        }
         safeRegister(registration, COMPANION_RELIC, () -> getForgeRecipes(ModConfigs.COMPANION_RELIC_CRAFTING));
         safeRegister(registration, COMPANION_TRAIL, () -> getForgeRecipes(ModConfigs.COMPANION_TRAIL_CRAFTING));
         safeRegister(registration, EGG_DROPS, JEIRecipeProvider::getEggLootRecipes);

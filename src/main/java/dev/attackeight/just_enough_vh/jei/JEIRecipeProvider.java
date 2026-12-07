@@ -1,7 +1,5 @@
 package dev.attackeight.just_enough_vh.jei;
 
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
 import dev.attackeight.just_enough_vh.JustEnoughVH;
 import iskallia.vault.VaultMod;
 import iskallia.vault.block.PlaceholderBlock;
@@ -17,7 +15,6 @@ import iskallia.vault.config.entry.ChanceItemStackEntry;
 import iskallia.vault.config.entry.ConditionalChanceItemStackEntry;
 import iskallia.vault.config.entry.IntRangeEntry;
 import iskallia.vault.config.entry.LevelEntryList;
-import iskallia.vault.config.entry.recipe.ConfigDeckRecipe;
 import iskallia.vault.config.entry.recipe.ConfigForgeRecipe;
 import iskallia.vault.config.entry.vending.ProductEntry;
 import iskallia.vault.config.recipe.ForgeRecipesConfig;
@@ -44,6 +41,7 @@ import iskallia.vault.core.world.processor.Palette;
 import iskallia.vault.core.world.processor.tile.LeveledTileProcessor;
 import iskallia.vault.core.world.processor.tile.TileProcessor;
 import iskallia.vault.core.world.processor.tile.WeightedTileProcessor;
+import iskallia.vault.core.world.roll.IntRoll;
 import iskallia.vault.gear.VaultGearRarity;
 import iskallia.vault.gear.crafting.recipe.VaultForgeRecipe;
 import iskallia.vault.gear.data.AttributeGearData;
@@ -55,8 +53,6 @@ import iskallia.vault.integration.jei.lootinfo.LootInfo;
 import iskallia.vault.item.AugmentItem;
 import iskallia.vault.item.gear.RecyclableItem;
 import iskallia.vault.tags.ModItemTags;
-import iskallia.vault.task.ProgressConfiguredTask;
-import iskallia.vault.task.Task;
 import iskallia.vault.util.data.WeightedList;
 import mezz.jei.api.recipe.RecipeType;
 import net.minecraft.ChatFormatting;
@@ -85,6 +81,7 @@ import net.minecraftforge.registries.tags.ITag;
 import net.minecraftforge.registries.tags.ITagManager;
 
 import javax.annotation.Nullable;
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -102,7 +99,19 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 public class JEIRecipeProvider {
 
+    @Nullable
+    private static final Field TILE_COUNT_ROLL_FIELD = findPublicField(TileRewardChallengeAction.Config.class, "countRoll");
+
     private record RecyclerDisplayEntry(ItemStack stack, float chance, int minCount, int maxCount) {
+    }
+
+    @Nullable
+    private static Field findPublicField(Class<?> owner, String name) {
+        try {
+            return owner.getField(name);
+        } catch (NoSuchFieldException | LinkageError e) {
+            return null;
+        }
     }
 
     public static <R extends VaultForgeRecipe, T extends ConfigForgeRecipe<R>, S extends ForgeRecipesConfig<T, R>> List<ForgeItem> getForgeRecipes(@Nullable S config) {
@@ -123,69 +132,7 @@ public class JEIRecipeProvider {
     }
 
     public static List<ForgeItem> getDeckRecipes() {
-        if (ModConfigs.DECK_CRAFTING_RECIPES == null || ModConfigs.DECK_CRAFTING_RECIPES.getConfigRecipes() == null) {
-            return List.of();
-        }
-        List<ForgeItem> recipes = new ArrayList<>();
-        for (ConfigDeckRecipe entry : ModConfigs.DECK_CRAFTING_RECIPES.getConfigRecipes()) {
-            if (entry == null) {
-                continue;
-            }
-            VaultForgeRecipe forgeRecipe = entry.makeRecipe();
-            if (forgeRecipe == null) {
-                continue;
-            }
-            ItemStack output = forgeRecipe.getDisplayOutput(100);
-            if (output == null || output.isEmpty()) {
-                continue;
-            }
-            output = output.copy();
-            Task task = entry.getDiscoveryTask();
-            if (task != null) {
-                appendDiscoveryTaskLore(output, task);
-            }
-            recipes.add(new ForgeItem(forgeRecipe.getInputs(), output));
-        }
-        return recipes;
-    }
-
-    private static void appendDiscoveryTaskLore(ItemStack output, Task task) {
-        if (task.getRenderer() == null) {
-            return;
-        }
-        Optional<JsonObject> rendererJsonOpt = task.getRenderer().writeJson();
-        if (rendererJsonOpt.isEmpty()) {
-            return;
-        }
-        JsonElement titleElem = rendererJsonOpt.get().get("title");
-        if (titleElem == null || !titleElem.isJsonObject()) {
-            return;
-        }
-        JsonElement textElem = titleElem.getAsJsonObject().get("text");
-        if (textElem == null || !textElem.isJsonPrimitive()) {
-            return;
-        }
-
-        MutableComponent taskLabel = new TextComponent("Unlock Task: ");
-        taskLabel.append(textElem.getAsString());
-
-        if (task instanceof ProgressConfiguredTask<?, ?> pgt && pgt.getCounter() != null) {
-            Optional<JsonObject> counterJsonOpt = pgt.getCounter().writeJson();
-            if (counterJsonOpt.isPresent()) {
-                JsonElement targetElem = counterJsonOpt.get().get("target");
-                if (targetElem != null && targetElem.isJsonObject()) {
-                    JsonElement countElem = targetElem.getAsJsonObject().get("count");
-                    if (countElem != null && countElem.isJsonPrimitive()) {
-                        taskLabel.append(" (" + countElem.getAsInt() + ")");
-                    }
-                }
-            }
-        }
-
-        CompoundTag nbt = output.getOrCreateTagElement("display");
-        ListTag list = nbt.getList("Lore", 8);
-        list.add(StringTag.valueOf(Component.Serializer.toJson(taskLabel.withStyle(ChatFormatting.YELLOW))));
-        nbt.put("Lore", list);
+        return DeckCraftingCompat.getDeckRecipes();
     }
 
     public static List<EggLootInfo> getEggLootRecipes() {
@@ -803,7 +750,19 @@ public class JEIRecipeProvider {
                     }
                 }
             }
-            ItemStack is = formatItemStack(block.asItem().getDefaultInstance(), tileConfig.count, tileConfig.count, weight, totalWeight);
+            int minCount = tileConfig.count;
+            int maxCount = tileConfig.count;
+            if (TILE_COUNT_ROLL_FIELD != null) {
+                try {
+                    Object rollObj = TILE_COUNT_ROLL_FIELD.get(tileConfig);
+                    if (rollObj instanceof IntRoll countRoll) {
+                        minCount = countRoll.getMin();
+                        maxCount = countRoll.getMax();
+                    }
+                } catch (IllegalAccessException ignored) {
+                }
+            }
+            ItemStack is = formatItemStack(block.asItem().getDefaultInstance(), minCount, maxCount, weight, totalWeight);
             if (tileConfig.name != null) {
                 is.setHoverName(new TextComponent(tileConfig.name));
             }

@@ -1,5 +1,6 @@
 package dev.attackeight.just_enough_vh;
 
+import dev.attackeight.just_enough_vh.mixin.JustEnoughVHMixinPlugin;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
@@ -70,5 +71,20 @@ class CompatHelpersTest {
     @Test
     void modConfigShouldShowSafelyReturnsFalseBeforeConfigLoads() {
         assertFalse(JustEnoughVH.ModConfig.shouldShow());
+    }
+
+    @Test
+    void mixinPluginGatesLevelFollowingMixinOnTargetClassPresence() {
+        String mixinName = "dev.attackeight.just_enough_vh.mixin.LevelFollowingRecipePagesMixin";
+        String targetRes = "iskallia/vault/integration/jei/LevelFollowingRecipePages.class";
+
+        assertTrue(JustEnoughVHMixinPlugin.shouldApplyMixin(mixinName, targetRes::equals));
+        assertFalse(JustEnoughVHMixinPlugin.shouldApplyMixin(mixinName, res -> false));
+        assertTrue(JustEnoughVHMixinPlugin.shouldApplyMixin(
+                "dev.attackeight.just_enough_vh.mixin.IntegrationJEIMixin", res -> false));
+        assertTrue(JustEnoughVHMixinPlugin.shouldApplyMixin(
+                "dev.attackeight.just_enough_vh.mixin.accessors.BountyBoardRewardsConfigAccessor", res -> false));
+        assertTrue(JustEnoughVHMixinPlugin.shouldApplyMixin(
+                "dev.attackeight.just_enough_vh.mixin.accessors.BountyEntryAccessor", res -> false));
     }
 }

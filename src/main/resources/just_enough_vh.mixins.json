@@ -3,13 +3,15 @@
   "minVersion": "0.8",
   "package": "dev.attackeight.just_enough_vh.mixin",
   "compatibilityLevel": "JAVA_17",
+  "plugin": "dev.attackeight.just_enough_vh.mixin.JustEnoughVHMixinPlugin",
   "refmap": "just_enough_vh.refmap.json",
   "mixins": [
     "accessors.BountyBoardRewardsConfigAccessor",
     "accessors.BountyEntryAccessor"
   ],
   "client": [
-    "IntegrationJEIMixin"
+    "IntegrationJEIMixin",
+    "LevelFollowingRecipePagesMixin"
   ],
   "injectors": {
     "defaultRequire": 1
